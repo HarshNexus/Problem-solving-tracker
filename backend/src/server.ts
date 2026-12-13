@@ -11,6 +11,7 @@ import problemRoutes from './routes/problems';
 import extensionAuthRoutes from './routes/extensionAuth';
 import dashboardRoutes from './routes/dashboard';
 import revisionRoutes from './routes/revisions';
+import communityRoutes from './routes/community';
 
 const app = express();
 app.use(cors({ origin: (origin, callback) => {
@@ -25,6 +26,7 @@ const dataLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 });
 app.use('/api/problems', dataLimiter, problemRoutes);
 app.use('/api/dashboard', dataLimiter, dashboardRoutes);
 app.use('/api/revisions', dataLimiter, revisionRoutes);
+app.use('/api/community', dataLimiter, communityRoutes);
 app.get('/api/health', (_req, res) => { const database = databaseStatus(); res.status(database === 'connected' ? 200 : 503).json({ success: database === 'connected', database }); });
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (error instanceof Error && error.name === 'ZodError') return res.status(400).json({ success:false,error:{code:'VALIDATION_ERROR',message:'Invalid request'} });

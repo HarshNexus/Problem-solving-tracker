@@ -1,1 +1,1 @@
-import { gfgAdapter, observeGfgAccepted } from './gfg'; export const adapters=[gfgAdapter]; export { gfgAdapter, observeGfgAccepted };
+import { gfgAdapter, observeGfgAccepted } from './gfg'; import { code360Adapter, getCode360Slug } from './code360'; export const adapters=[gfgAdapter,code360Adapter]; export { gfgAdapter, observeGfgAccepted, code360Adapter, getCode360Slug };

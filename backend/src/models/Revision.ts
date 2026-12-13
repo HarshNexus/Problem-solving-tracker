@@ -3,7 +3,7 @@ import { Schema, model } from 'mongoose';
 const schema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   problemId: { type: Schema.Types.ObjectId, ref: 'Problem', required: true },
-  platform: { type: String, enum: ['LeetCode', 'GeeksforGeeks'], required: true },
+  platform: { type: String, enum: ['LeetCode', 'GeeksforGeeks', 'Code360'], required: true },
   stage: { type: String, required: true }, stageDays: { type: Number, required: true }, status: { type: String, enum: ['active','completed'], default: 'active' },
   scheduledAt: { type: Date, required: true },
   completedAt: Date, lastReviewedAt: Date, nextReviewAt: Date,

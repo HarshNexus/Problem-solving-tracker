@@ -1,6 +1,6 @@
 import { Schema, model } from 'mongoose';
 const problemSchema = new Schema({
-  platform: { type: String, enum: ['LeetCode', 'GeeksforGeeks'], default: 'LeetCode', required: true },
+  platform: { type: String, enum: ['LeetCode', 'GeeksforGeeks', 'Code360'], default: 'LeetCode', required: true },
   externalId: { type: String, required: true }, leetcodeId: { type: Number }, title: { type: String, required: true },
   slug: { type: String, required: true }, url: { type: String, required: true },
   difficulty: { type: String, enum: ['Easy', 'Medium', 'Hard'], required: true },

@@ -1,7 +1,7 @@
 console.log('[DSA Tracker] Content script loaded');
 console.log('[DSA Tracker] Extension context:',typeof chrome!=='undefined'&&!!chrome.runtime,typeof chrome!=='undefined'&&typeof chrome.runtime?.sendMessage==='function');
 import { observeAccepted } from './detector';
-import { gfgAdapter, observeGfgAccepted } from './adapters';
+import { gfgAdapter, observeGfgAccepted, code360Adapter, getCode360Slug } from './adapters';
 function sendAccepted(payload:Record<string,unknown>){
   const message={type:'ACCEPTED_SUBMISSION',payload};
   console.log('[DSA Tracker] Sending accepted problem to background...'); console.log('[DSA Tracker] Content sending solved payload:',message.payload);
@@ -20,6 +20,9 @@ function sendAccepted(payload:Record<string,unknown>){
 if (gfgAdapter.canHandlePage()) {
   console.log('[DSA Tracker] GFG detector initialized');
   observeGfgAccepted(payload=>sendAccepted(payload));
+} else if (code360Adapter.canHandlePage()) {
+  console.log('[DSA Tracker] Code360 detector initialized');
+  observeGfgAccepted(payload=>sendAccepted(payload),code360Adapter,getCode360Slug);
 } else if (/leetcode\.com$/i.test(location.hostname)) {
   console.log('[DSA Tracker] LeetCode detector initialized');
   observeAccepted(payload=>sendAccepted({...payload,url:location.href}));

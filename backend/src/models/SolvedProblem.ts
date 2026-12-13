@@ -2,7 +2,7 @@ import { Schema, model } from 'mongoose';
 const solvedSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   problemId: { type: Schema.Types.ObjectId, ref: 'Problem', required: true },
-  platform: { type: String, enum: ['LeetCode', 'GeeksforGeeks'], default: 'LeetCode', required: true },
+  platform: { type: String, enum: ['LeetCode', 'GeeksforGeeks', 'Code360'], default: 'LeetCode', required: true },
   solvedAt: { type: Date, required: true, default: Date.now }, language: { type: String, default: 'Unknown' },
   solvedDay: { type: String, required: true },
   submissionId: { type: String },

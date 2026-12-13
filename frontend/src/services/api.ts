@@ -1,4 +1,4 @@
-import type { AuthResponse, DashboardAnalytics, Revision, SolvedProblem, User } from '../types';
+import type { AuthResponse, CommunityUser, DashboardAnalytics, Revision, SolvedProblem, User } from '../types';
 const base = import.meta.env.VITE_API_URL;
 const inflightGets = new Map<string, Promise<unknown>>();
 // Survives page-to-page navigation (component unmount/remount) since it lives
@@ -30,7 +30,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 export const api = {
   login: (email: string, password: string) => request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  register: (name: string, email: string, password: string) => request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password }) }),
+  register: (name: string, email: string, password: string) => request<{ email: string; signupToken: string }>('/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password }) }),
+  verifyRegistration: (email: string, otp: string, password: string, signupToken: string) => request<AuthResponse>('/auth/register/verify', { method: 'POST', body: JSON.stringify({ email, otp, password, signupToken }) }),
+  forgotPassword: (email: string) => request<{ email: string; resetToken: string }>('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (email: string, otp: string, newPassword: string, resetToken: string) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ email, otp, newPassword, resetToken }) }),
   me: () => request<{ user: User }>('/auth/me'),
   logout: () => request('/auth/logout', { method: 'POST' }),
   authorizeExtension: (clientId: string, redirectUri: string) => request<{ code: string }>('/auth/extension/authorize', { method: 'POST', body: JSON.stringify({ clientId, redirectUri }) }),
@@ -39,6 +42,8 @@ export const api = {
   restoreProblem: (id: string, record: Record<string, unknown>) => request<{ record: Record<string, unknown> }>(`/problems/${encodeURIComponent(id)}/restore`, { method: 'POST', body: JSON.stringify({ record }) }),
   analytics: (timezone: string) => request<DashboardAnalytics>(`/dashboard/analytics?timezone=${encodeURIComponent(timezone)}`),
   updateGoals: (goals: { daily: number; weekly: number; monthly: number }) => request<{ goals: typeof goals }>('/dashboard/goals', { method: 'PATCH', body: JSON.stringify(goals) }),
+  community: () => request<{ totalUsers: number; totalSolved: number; users: CommunityUser[] }>('/community'),
+  communityUser: (id: string) => request<CommunityUser>(`/community/${encodeURIComponent(id)}`),
   revisions: () => request<Revision[]>('/revisions'),
   revisionsToday: () => request<Revision[]>('/revisions/today'),
   revisionsSettings: () => request<{ revisionStages: number[] }>('/revisions/settings'),
