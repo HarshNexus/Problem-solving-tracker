@@ -9,7 +9,7 @@ const ext = path.join(root, 'extension');
 const out = path.join(root, 'frontend', 'public', 'extension');
 const run = (script, args = []) => { const r = spawnSync(process.execPath, [script, ...args], { cwd: ext, stdio: 'inherit' }); if (r.status !== 0) process.exit(r.status ?? 1); };
 
-run(path.join(root, 'node_modules', 'typescript', 'bin', 'tsc'), ['-p', 'tsconfig.json']);
+// No tsc here on purpose: the deploy build only installs frontend deps (no @types/chrome). esbuild (shipped with vite) bundles the TypeScript; type-check with `npm run build -w extension`.
 run(path.join(ext, 'scripts', 'build-extension.cjs'));
 run(path.join(ext, 'scripts', 'copy-assets.cjs'));
 
