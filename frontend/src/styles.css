@@ -316,6 +316,10 @@ button:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}
 }
 @keyframes chart-draw-in{to{stroke-dashoffset:0}}
 @keyframes chart-fade-in{to{opacity:1}}
+.ext-status{font-size:13px;margin:6px 0}
+.ext-update{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between;margin:10px 0;padding:12px 16px;border-radius:var(--radius-lg);background:var(--accent-bg);color:var(--accent-ink)}
+.ext-update-actions{display:flex;gap:14px;align-items:center}
+
 @media (prefers-reduced-motion:reduce){
   .trend-line{animation:none;stroke-dashoffset:0}
   .trend-area{animation:none;opacity:1}

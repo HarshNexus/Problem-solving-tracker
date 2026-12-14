@@ -4,6 +4,7 @@ import { api, getCached } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useMagnetic } from '../hooks/useMagnetic';
 import RecentProblems from '../components/RecentProblems';
+import ExtensionStatus from '../components/ExtensionStatus';
 import type { AnalyticsBucket, DashboardAnalytics } from '../types';
 
 const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -86,6 +87,7 @@ export default function Dashboard() {
     <main className="shell page-shell">
       <div className="hero-block">
         <span className="eyebrow">DSA TRACKER</span>
+        <ExtensionStatus />
         <h1>{name ? `Welcome back, ${name}` : 'Welcome back'}</h1>
         <div className="hero-row">
           <div className="streak-block">

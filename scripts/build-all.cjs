@@ -13,6 +13,7 @@ function run(cwd, script, args) {
 }
 
 run(path.join(root, 'backend'), tsc, ['-p', 'tsconfig.json']);
+run(root, path.join(root, 'scripts', 'publish-extension.cjs'), []);
 run(path.join(root, 'frontend'), tsc, ['-b']);
 run(path.join(root, 'frontend'), vite, ['build']);
 run(path.join(root, 'extension'), tsc, ['-p', 'tsconfig.json']);
