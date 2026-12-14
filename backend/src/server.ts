@@ -41,4 +41,6 @@ connectDatabase().then(async () => {
   await cleanupOrphanedRecords().catch(error => console.error('Orphan cleanup failed:', error));
   setInterval(() => { cleanupOrphanedRecords().catch(error => console.error('Orphan cleanup failed:', error)); }, 6 * 60 * 60 * 1000);
   app.listen(port, () => console.log(`DSA Tracker API listening on ${port}`));
+  // Render's free tier sleeps after ~15 min without inbound traffic. Render sets RENDER_EXTERNAL_URL; pinging our own public URL counts as traffic.
+  if (process.env.RENDER_EXTERNAL_URL) setInterval(() => { fetch(`${process.env.RENDER_EXTERNAL_URL}/api/health`).catch(() => {}); }, 10 * 60 * 1000);
 }).catch((error: Error) => { console.error(`Unable to start: MongoDB connection failed. ${error.message}`); process.exit(1); });

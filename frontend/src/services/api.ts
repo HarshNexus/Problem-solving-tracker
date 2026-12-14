@@ -6,7 +6,13 @@ const inflightGets = new Map<string, Promise<unknown>>();
 // known data immediately instead of flashing an empty/zeroed state while it
 // refetches in the background.
 const getCache = new Map<string, unknown>();
-export function getCached<T>(path: string): T | undefined { return getCache.get(path) as T | undefined; }
+// Also mirrored to localStorage (per user) so a reload or fresh login can paint the last known data at once while the real request is in flight.
+const storageKey = (path: string) => { try { return `dsa_cache:${JSON.parse(localStorage.getItem('dsa_user') || '{}').id}:${path}`; } catch { return `dsa_cache:${path}`; } };
+export function getCached<T>(path: string): T | undefined {
+  if (!getCache.has(path)) { try { const stored = localStorage.getItem(storageKey(path)); if (stored) getCache.set(path, JSON.parse(stored)); } catch { /* ignore corrupt entry */ } }
+  return getCache.get(path) as T | undefined;
+}
+export function clearCache() { getCache.clear(); Object.keys(localStorage).filter(key => key.startsWith('dsa_cache:')).forEach(key => localStorage.removeItem(key)); }
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const isGet = !options.method || options.method.toUpperCase() === 'GET';
   if (isGet && inflightGets.has(path)) return inflightGets.get(path) as Promise<T>;
@@ -22,7 +28,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(body?.error?.message || 'Request failed'), { status: response.status });
-    if (isGet) getCache.set(path, body?.data);
+    if (isGet) { getCache.set(path, body?.data); try { localStorage.setItem(storageKey(path), JSON.stringify(body?.data)); } catch { /* storage full */ } }
     return body?.data as T;
   })();
   if (isGet) { inflightGets.set(path, run); run.finally(() => inflightGets.delete(path)); }
