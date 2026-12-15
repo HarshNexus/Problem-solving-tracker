@@ -5,7 +5,6 @@ import { SolvedProblem } from '../models/SolvedProblem';
 import { requireAuth } from '../middleware/auth';
 
 const router = Router();
-router.use(requireAuth);
 
 // Public-safe view of every user (name only, never email), ranked by solved count.
 async function ranking() {
@@ -25,6 +24,19 @@ async function ranking() {
   return rows.map(row => ({ ...row, rank: rows.findIndex(r => r.total === row.total) + 1 }));
 }
 
+// Public (no login) top list for the landing page: masked names ("Harsh K."), counts only - never ids or emails. Cached to keep it cheap.
+let topCache: { at: number; users: unknown[] } | undefined;
+router.get('/top', async (_req, res, next) => {
+  try {
+    if (!topCache || Date.now() - topCache.at > 60_000) {
+      const rows = (await ranking()).filter(r => r.total > 0).slice(0, 5);
+      topCache = { at: Date.now(), users: rows.map(r => { const [first, ...rest] = r.name.split(/\s+/); return { rank: r.rank, name: rest.length ? `${first} ${rest[rest.length - 1][0].toUpperCase()}.` : first, total: r.total, easy: r.easy, medium: r.medium, hard: r.hard }; }) };
+    }
+    res.json({ success: true, data: { users: topCache.users } });
+  } catch (error) { next(error); }
+});
+
+router.use(requireAuth);
 router.get('/', async (_req, res, next) => {
   try { const rows = await ranking(); res.json({ success: true, data: { totalUsers: rows.length, totalSolved: rows.reduce((s, r) => s + r.total, 0), users: rows.slice(0, 100) } }); }
   catch (error) { next(error); }
