@@ -15,7 +15,7 @@ run(path.join(ext, 'scripts', 'copy-assets.cjs'));
 
 fs.rmSync(out, { recursive: true, force: true });
 // Only what the extension actually loads (dist also holds tsc leftovers and old zips).
-fs.cpSync(path.join(ext, 'dist'), out, { recursive: true, filter: src => { const rel = path.relative(path.join(ext, 'dist'), src).replace(/\\/g, '/'); return rel === '' || rel.startsWith('assets') || ['manifest.json', 'background.js', 'content.js', 'bridge.js', 'popup.js', 'popup.html'].includes(rel); } });
+fs.cpSync(path.join(ext, 'dist'), out, { recursive: true, filter: src => { const rel = path.relative(path.join(ext, 'dist'), src).replace(/\\/g, '/'); return rel === '' || rel.startsWith('assets') || ['manifest.json', 'background.js', 'content.js', 'bridge.js', 'history-import.js', 'popup.js', 'popup.html'].includes(rel); } });
 const list = (dir, base = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? list(path.join(dir, e.name), `${base}${e.name}/`) : [`${base}${e.name}`]);
 const { version } = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
 fs.writeFileSync(path.join(out, 'files.json'), JSON.stringify({ version, files: list(out) }));

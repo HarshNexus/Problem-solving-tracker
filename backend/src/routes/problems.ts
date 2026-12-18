@@ -17,7 +17,7 @@ r.post('/solved',async(q:AuthRequest,s,n)=>{try{
 r.post('/import',async(q:AuthRequest,s,n)=>{try{
   const {items}=z.object({items:z.array(input).min(1).max(300)}).parse(q.body);
   const ext=(b:z.infer<typeof input>)=>String(b.leetcodeId??b.questionNumber??b.slug),key=(platform:string,externalId:string)=>`${platform}:${externalId}`;
-  await Problem.bulkWrite(items.map(b=>({updateOne:{filter:{platform:b.platform,externalId:ext(b)},update:{$set:{platform:b.platform,externalId:ext(b),leetcodeId:b.leetcodeId,title:b.title,slug:b.slug,url:b.url,difficulty:b.difficulty??undefined,topics:b.topics}},upsert:true}})),{ordered:false}).catch(e=>{if(!isDupKey(e))throw e;});
+  await Problem.bulkWrite(items.map(b=>({updateOne:{filter:{platform:b.platform,externalId:ext(b)},update:{$set:{platform:b.platform,externalId:ext(b),leetcodeId:b.leetcodeId,title:b.title,topics:b.topics,...(b.difficulty?{difficulty:b.difficulty}:{})},$setOnInsert:{slug:b.slug,url:b.url,...(b.difficulty?{}:{difficulty:'Easy'})}},upsert:true}})),{ordered:false}).catch(e=>{if(!isDupKey(e))throw e;});
   const problems=await Problem.find({$or:[...new Set(items.map(b=>b.platform))].map(platform=>({platform,externalId:{$in:items.filter(b=>b.platform===platform).map(ext)}}))}).select('platform externalId').lean();
   const ids=new Map(problems.map(p=>[key(p.platform,p.externalId),p._id]));
   const have=new Set((await SolvedProblem.find({userId:q.userId,problemId:{$in:[...ids.values()]}}).select('problemId').lean()).map(x=>String(x.problemId)));
