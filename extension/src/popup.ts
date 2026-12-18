@@ -17,12 +17,26 @@ function openOnce(button: HTMLElement | null, url: string) {
   button?.addEventListener('click', () => { if (button.hasAttribute('disabled')) return; button.setAttribute('disabled', 'true'); openOrFocusTab(url).finally(() => button.removeAttribute('disabled')); });
 }
 function render(user: User | null, status = '') {
-  app.innerHTML = user ? `<div class="status">Connected ✓</div><p class="muted">${user.email}</p><p class="muted">Accepted submissions sync automatically.</p><button id="dashboard">Open Dashboard</button><button class="secondary" id="logout">Disconnect</button>` : `<h3>Connect LeetCode Account</h3><p class="muted">Sign in through the LeetMVP web app to enable automatic syncing.</p><button id="connect">Connect LeetCode</button><button class="secondary" id="open">Open Dashboard</button>${status ? `<p class="error">${status}</p>` : ''}`;
+  app.innerHTML = user ? `<div class="status">Connected ✓</div><p class="muted">${user.email}</p><p class="muted">Accepted submissions sync automatically.</p><button id="dashboard">Open Dashboard</button><button class="secondary" id="import">Import past solves</button><div id="import-status" class="muted"></div><button class="secondary" id="logout">Disconnect</button>` : `<h3>Connect LeetCode Account</h3><p class="muted">Sign in through the LeetMVP web app to enable automatic syncing.</p><button id="connect">Connect LeetCode</button><button class="secondary" id="open">Open Dashboard</button>${status ? `<p class="error">${status}</p>` : ''}`;
   openOnce(document.getElementById('dashboard'), `${WEB_APP}/dashboard`);
   openOnce(document.getElementById('open'), `${WEB_APP}/login`);
+  document.getElementById('import')?.addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'IMPORT_HISTORY' }); });
+  showImport();
   document.getElementById('connect')?.addEventListener('click', connect);
   document.getElementById('logout')?.addEventListener('click', disconnect);
 }
+
+type PlatformState = { state: string; found?: number; imported?: number; message?: string };
+const describe = (p: PlatformState) => p.state === 'running' ? `importing… ${p.found ?? 0} found` : p.state === 'done' ? `${p.imported ?? 0} added (${p.found ?? 0} found)` : p.message ?? p.state;
+function showImport() {
+  chrome.storage.local.get('importStatus').then(({ importStatus }: { importStatus?: { running: boolean; platforms: Record<string, PlatformState> } }) => {
+    const box = document.getElementById('import-status'), button = document.getElementById('import') as HTMLButtonElement | null;
+    if (!box || !importStatus) return;
+    box.replaceChildren(...Object.entries(importStatus.platforms).map(([name, p]) => Object.assign(document.createElement('div'), { textContent: `${name}: ${describe(p)}` })));
+    if (button) button.disabled = importStatus.running;
+  });
+}
+chrome.storage.onChanged.addListener(changes => { if (changes.importStatus) showImport(); });
 
 async function getUser() {
   let { accessToken, refreshToken } = await chrome.storage.local.get(['accessToken', 'refreshToken']);

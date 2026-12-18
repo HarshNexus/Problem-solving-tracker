@@ -87,7 +87,7 @@ export default function Dashboard() {
     <main className="shell page-shell">
       <div className="hero-block">
         <span className="eyebrow">DSA TRACKER</span>
-        <ExtensionStatus />
+        <ExtensionStatus onImported={loadAnalytics} />
         <h1>{name ? `Welcome back, ${name}` : 'Welcome back'}</h1>
         <div className="hero-row">
           <div className="streak-block">
