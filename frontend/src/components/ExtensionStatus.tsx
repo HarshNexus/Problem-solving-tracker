@@ -62,12 +62,15 @@ export default function ExtensionStatus({ onImported }: { onImported?: () => voi
 
   if (!installed) return <p className="muted ext-status">Extension not detected. <a href="https://github.com/HarshNexus/leetmvp" target="_blank" rel="noreferrer">Get the DSA Tracker extension</a></p>;
   const outdated = latest && newer(latest.version, installed);
+  // Once everything is imported the extension keeps syncing by itself, so the button and status only show while there is something to do or to fix.
+  const states = Object.values(importStatus?.platforms ?? {}).map(p => p.state);
+  const synced = !!importStatus && !importStatus.running && states.includes('done') && !states.includes('error');
   // The import button needs extension 0.3.0+ (older bridges ignore the message).
-  const importUi = newer(installed, '0.2.9') && <div className="ext-import">
+  const importUi = newer(installed, '0.2.9') && !synced && <div className="ext-import">
     <button disabled={importStatus?.running} onClick={() => window.postMessage({ source: 'dsa-tracker-page', type: 'IMPORT' }, location.origin)}>{importStatus?.running ? 'Importing…' : 'Import past solves'}</button>
     {importStatus && <span className="muted">{Object.entries(importStatus.platforms).map(([name, p]) => `${name}: ${describe(p)}`).join(' · ')}</span>}
   </div>;
-  if (!outdated || dismissed === latest.version) return <><p className="muted ext-status">Extension v{installed} connected ✓</p>{importUi}</>;
+  if (!outdated || dismissed === latest.version) return <><p className="muted ext-status">Extension v{installed} connected ✓{synced && ' · new solves sync automatically'}</p>{importUi}</>;
   return <><div className="ext-update" role="status">
     <span><strong>New extension version {latest.version} available</strong> (you have v{installed}). Update now?</span>
     <span className="ext-update-actions">

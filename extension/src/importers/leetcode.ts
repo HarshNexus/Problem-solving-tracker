@@ -4,16 +4,18 @@ type Item = { platform: 'LeetCode'; leetcodeId?: number; title: string; slug: st
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const LOGIN_HINT = 'Log in to leetcode.com in this browser (open the site once), then try again.';
 
+const CHECKPOINT = 'lcCheckpoint';
 const csrf = () => document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)?.[1] ?? '';
-async function getJson(url: string, init?: RequestInit) {
-  for (let attempt = 0; attempt < 4; attempt++) {
+const BLOCKED_HINT = 'LeetCode blocked the request (too many requests, or its browser check). Wait a minute and try again; if it keeps failing, open leetcode.com, make sure you are logged in, and retry.';
+// 403 and 429 both come back from LeetCode's rate limit / Cloudflare check, not only from a logged-out session, so back off and retry before giving up.
+async function getJson(url: string, init?: RequestInit, tries = 5) {
+  for (let attempt = 0; attempt < tries; attempt++) {
     const response = await fetch(url, { credentials: 'include', ...init, headers: { ...(init?.headers as Record<string, string>), ...(init?.method === 'POST' ? { 'x-csrftoken': csrf() } : {}) } });
-    if (response.status === 429) { await sleep(2000 * (attempt + 1)); continue; }   // rate limited: back off and retry
-    if (response.status === 401 || response.status === 403) throw new Error(LOGIN_HINT);
+    if (response.status === 401) throw new Error(LOGIN_HINT);
+    if (response.status === 403 || response.status === 429) { if (attempt === tries - 1) throw new Error(BLOCKED_HINT); await sleep(3000 * (attempt + 1)); continue; }
     if (!response.ok) throw new Error(`LeetCode returned ${response.status}`);
     return response.json();
   }
-  throw new Error('LeetCode is rate-limiting requests. Try again in a few minutes.');
 }
 
 // Difficulty / number / topics for just the solved slugs: 30 aliased `question(...)` lookups per request (LeetCode caps list queries at 100
@@ -31,21 +33,30 @@ async function problemDetails(slugs: string[]) {
   return info;
 }
 
-export async function fetchLeetCodeHistory(onProgress: (found: number) => void): Promise<Item[]> {
+export async function fetchLeetCodeHistory(onProgress: (found: number) => void, since?: string): Promise<Item[]> {
+  const cutoff = since ? Date.parse(since) / 1000 - 86400 : 0;   // submissions come newest first; a day of slack covers time-zone and late-grading edges
   const first = new Map<string, { timestamp: number; lang: string; title: string }>();   // earliest Accepted per problem
   let offset = 0;
+  // A full scan that was cut short (rate limit, closed tab) resumes from its last page instead of starting over.
+  const saved = cutoff ? undefined : (await chrome.storage.local.get(CHECKPOINT))[CHECKPOINT] as { at: number; offset: number; first: [string, { timestamp: number; lang: string; title: string }][] } | undefined;
+  if (saved && Date.now() - saved.at < 30 * 60 * 1000) { offset = saved.offset; saved.first.forEach(([slug, s]) => first.set(slug, s)); }
   for (let page = 0; page < 500; page++) {
-    const data = await getJson(`https://leetcode.com/api/submissions/?offset=${offset}&limit=100`);
+    const data = await getJson(`https://leetcode.com/api/submissions/?offset=${offset}&limit=100`, undefined, offset === 0 ? 3 : 5);   // the first page is also where a logged-out session shows up: fail sooner
     for (const s of data.submissions_dump ?? []) {
       if (s.status_display !== 'Accepted' || !s.title_slug) continue;
       const known = first.get(s.title_slug);
       if (!known || s.timestamp < known.timestamp) first.set(s.title_slug, { timestamp: s.timestamp, lang: s.lang_name || s.lang || 'Unknown', title: s.title });
     }
     onProgress(first.size);
+    const latest = data.submissions_dump ?? [];
+    if (cutoff && latest.length && latest.every((s: { timestamp: number }) => s.timestamp < cutoff)) break;   // nothing newer than the last import beyond this point
     if (!data.has_next) break;
     offset += (data.submissions_dump?.length || 20);   // use what the server actually returned (it may cap the page size)
-    await sleep(150);
+    if (!cutoff) await chrome.storage.local.set({ [CHECKPOINT]: { at: Date.now(), offset, first: [...first] } });
+    await sleep(300);
   }
+  await chrome.storage.local.remove(CHECKPOINT);
+  if (cutoff) for (const [slug, s] of first) if (s.timestamp < cutoff) first.delete(slug);   // keep only what is new, so no details are fetched for old problems
   const catalog = await problemDetails([...first.keys()]).catch(() => new Map<string, never>());   // difficulty/topics are nice-to-have: still import without them
   return [...first].map(([slug, s]) => { const info = catalog.get(slug); return { platform: 'LeetCode' as const, leetcodeId: info?.id, title: info?.title ?? s.title, slug, url: `https://leetcode.com/problems/${slug}/`, difficulty: info?.difficulty ?? 'Medium', language: s.lang, topics: info?.topics, solvedAt: new Date(s.timestamp * 1000).toISOString() }; });
 }
